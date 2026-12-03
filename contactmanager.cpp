@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <map>
+#include <stack>
 #include <algorithm>
 #include <cctype>
 using namespace std;
@@ -356,6 +358,190 @@ public:
     bool isEmpty_GX() const { return table.empty(); }
 };
 
+// ===================== Trie (prefix search) =====================
+struct NodeTrie_GX
+{
+    map<char, NodeTrie_GX *> children;
+    vector<Contact_GX *> items;
+};
+
+class Trie_GX
+{
+private:
+    NodeTrie_GX *root;
+
+    void destroy(NodeTrie_GX *node)
+    {
+        if (node == nullptr)
+            return;
+        for (map<char, NodeTrie_GX *>::iterator it = node->children.begin(); it != node->children.end(); ++it)
+            destroy(it->second);
+        delete node;
+    }
+
+    void collect(NodeTrie_GX *node, vector<Contact_GX *> &result) const
+    {
+        for (size_t i = 0; i < node->items.size(); i++)
+            result.push_back(node->items[i]);
+        for (map<char, NodeTrie_GX *>::const_iterator it = node->children.begin(); it != node->children.end(); ++it)
+            collect(it->second, result);
+    }
+
+    NodeTrie_GX *walk(const string &key) const
+    {
+        NodeTrie_GX *current = root;
+        for (size_t i = 0; i < key.size(); i++)
+        {
+            map<char, NodeTrie_GX *>::const_iterator it = current->children.find(key[i]);
+            if (it == current->children.end())
+                return nullptr;
+            current = it->second;
+        }
+        return current;
+    }
+
+public:
+    Trie_GX() : root(new NodeTrie_GX()) {}
+    Trie_GX(const Trie_GX &) = delete;
+    Trie_GX &operator=(const Trie_GX &) = delete;
+    ~Trie_GX() { destroy(root); }
+
+    void insert(Contact_GX *c)
+    {
+        if (c == nullptr)
+            return;
+        string key = lower_GX(c->name);
+        NodeTrie_GX *current = root;
+        for (size_t i = 0; i < key.size(); i++)
+        {
+            if (current->children.find(key[i]) == current->children.end())
+                current->children[key[i]] = new NodeTrie_GX();
+            current = current->children[key[i]];
+        }
+        current->items.push_back(c);
+    }
+
+    void erase(Contact_GX *c)
+    {
+        if (c == nullptr)
+            return;
+        NodeTrie_GX *node = walk(lower_GX(c->name));
+        if (node == nullptr)
+            return;
+        vector<Contact_GX *>::iterator it = find(node->items.begin(), node->items.end(), c);
+        if (it != node->items.end())
+            node->items.erase(it);
+    }
+
+    vector<Contact_GX *> searchPrefix(const string &prefix) const
+    {
+        vector<Contact_GX *> result;
+        NodeTrie_GX *node = walk(lower_GX(prefix));
+        if (node != nullptr)
+            collect(node, result);
+        return result;
+    }
+};
+
+// ===================== Recently Viewed (last 5, doubly linked list) =====================
+struct NodeRecent_GX
+{
+    Contact_GX *contact;
+    NodeRecent_GX *prev;
+    NodeRecent_GX *next;
+
+    explicit NodeRecent_GX(Contact_GX *c) : contact(c), prev(nullptr), next(nullptr) {}
+};
+
+class RecentlyViewed_GX
+{
+private:
+    NodeRecent_GX *head = nullptr;
+    NodeRecent_GX *tail = nullptr;
+    int count = 0;
+    static const int MAX_SIZE = 5;
+
+    void removeNode(NodeRecent_GX *node)
+    {
+        if (node->prev != nullptr)
+            node->prev->next = node->next;
+        else
+            head = node->next;
+        if (node->next != nullptr)
+            node->next->prev = node->prev;
+        else
+            tail = node->prev;
+        delete node;
+        count--;
+    }
+
+public:
+    RecentlyViewed_GX() = default;
+    RecentlyViewed_GX(const RecentlyViewed_GX &) = delete;
+    RecentlyViewed_GX &operator=(const RecentlyViewed_GX &) = delete;
+
+    ~RecentlyViewed_GX()
+    {
+        while (head != nullptr)
+            removeNode(head);
+    }
+
+    void remove(Contact_GX *c)
+    {
+        for (NodeRecent_GX *cur = head; cur != nullptr; cur = cur->next)
+        {
+            if (cur->contact == c)
+            {
+                removeNode(cur);
+                return;
+            }
+        }
+    }
+
+    void add(Contact_GX *c)
+    {
+        if (c == nullptr)
+            return;
+        remove(c);
+        NodeRecent_GX *node = new NodeRecent_GX(c);
+        node->next = head;
+        if (head != nullptr)
+            head->prev = node;
+        else
+            tail = node;
+        head = node;
+        count++;
+        if (count > MAX_SIZE)
+            removeNode(tail);
+    }
+
+    void display() const
+    {
+        if (head == nullptr)
+        {
+            cout << "No recently viewed contacts.\n";
+            return;
+        }
+        cout << "\n=== Recently Viewed ===\n";
+        for (NodeRecent_GX *cur = head; cur != nullptr; cur = cur->next)
+        {
+            cout << cur->contact->name << " | "
+                 << cur->contact->phone << " | "
+                 << cur->contact->email << "\n";
+        }
+        cout << "=======================\n";
+    }
+};
+
+// ===================== Undo action =====================
+struct Action_GX
+{
+    bool isAdd;
+    string name;
+    string phone;
+    string email;
+};
+
 // ===================== Member 4: ContactManager_GX =====================
 class ContactManager_GX
 {
@@ -363,6 +549,19 @@ private:
     DoublyLinkedList_GX list;
     HashTable_GX phoneTable;
     BST_GX nameTree;
+    Trie_GX nameTrie;
+    RecentlyViewed_GX recent;
+    stack<Action_GX> undoStack;
+
+    void removeContact_GX(Contact_GX *target)
+    {
+        phoneTable.remove_GX(target->phone);
+        nameTree.erase(target);
+        nameTrie.erase(target);
+        recent.remove(target);
+        list.unlink_GX(target);
+        delete target;
+    }
 
 public:
     bool addContact_GX(const string &name, const string &phone, const string &email, bool silent = false)
@@ -390,19 +589,23 @@ public:
         }
         list.insertSorted_GX(newContact);
         nameTree.insert(newContact);
+        nameTrie.insert(newContact);
 
         if (!silent)
         {
+            Action_GX action = {true, name, phone, email};
+            undoStack.push(action);
             cout << "[Success] Contact '" << name << "' added.\n";
         }
         return true;
     }
 
-    void searchByPhone_GX(const string &phone) const
+    void searchByPhone_GX(const string &phone)
     {
         Contact_GX *found = phoneTable.search_GX(phone);
         if (found != nullptr)
         {
+            recent.add(found);
             cout << "Found -> Name: " << found->name
                  << " | Phone: " << found->phone
                  << " | Email: " << found->email << "\n";
@@ -413,7 +616,7 @@ public:
         }
     }
 
-    void searchByName_GX(const string &name) const
+    void searchByName_GX(const string &name)
     {
         vector<Contact_GX *> matches = nameTree.search(name);
         if (matches.empty())
@@ -424,6 +627,7 @@ public:
         cout << "Match for '" << name << "'\n";
         for (Contact_GX *c : matches)
         {
+            recent.add(c);
             cout << "Name: " << c->name
                  << " | Phone: " << c->phone
                  << " | Email: " << c->email << "\n";
@@ -457,8 +661,10 @@ public:
         if (!newName.empty() && newName != target->name)
         {
             nameTree.erase(target);
+            nameTrie.erase(target);
             target->name = newName;
             nameTree.insert(target);
+            nameTrie.insert(target);
             list.reposition_GX(target);
         }
 
@@ -481,10 +687,9 @@ public:
         }
 
         string deletedName = target->name;
-        phoneTable.remove_GX(phone);
-        nameTree.erase(target);
-        list.unlink_GX(target);
-        delete target;
+        Action_GX action = {false, target->name, target->phone, target->email};
+        undoStack.push(action);
+        removeContact_GX(target);
 
         cout << "[Deleted] Removed contact '" << deletedName << "'.\n";
         return true;
@@ -533,7 +738,60 @@ public:
         inFile.close();
     }
 
-    // [Member 5 Bonus Hooks: Add Undo Stack, Recently Viewed Queue, and Trie methods here]
+    void searchByPrefix_GX(const string &prefix) const
+    {
+        vector<Contact_GX *> matches = nameTrie.searchPrefix(prefix);
+        if (matches.empty())
+        {
+            cout << "[Not Found] No contact with name prefix: " << prefix << "\n";
+            return;
+        }
+        cout << "--- Matches for '" << prefix << "' ---\n";
+        for (size_t i = 0; i < matches.size(); i++)
+        {
+            cout << "Name: " << matches[i]->name
+                 << " | Phone: " << matches[i]->phone
+                 << " | Email: " << matches[i]->email << "\n";
+        }
+    }
+
+    void showRecentlyViewed_GX() const
+    {
+        recent.display();
+    }
+
+    bool undo_GX()
+    {
+        if (undoStack.empty())
+        {
+            cout << "[Info] Nothing to undo.\n";
+            return false;
+        }
+        Action_GX action = undoStack.top();
+        undoStack.pop();
+
+        if (action.isAdd)
+        {
+            Contact_GX *target = phoneTable.search_GX(action.phone);
+            if (target == nullptr)
+            {
+                cout << "[Error] Cannot undo: contact with phone '" << action.phone << "' no longer exists.\n";
+                return false;
+            }
+            string removedName = target->name;
+            removeContact_GX(target);
+            cout << "[Undo] Removed contact '" << removedName << "'.\n";
+            return true;
+        }
+
+        if (!addContact_GX(action.name, action.phone, action.email, true))
+        {
+            cout << "[Error] Cannot undo: phone '" << action.phone << "' is already in use.\n";
+            return false;
+        }
+        cout << "[Undo] Restored contact '" << action.name << "'.\n";
+        return true;
+    }
 };
 
 // ===================== Member 4: Main Menu =====================
@@ -553,8 +811,10 @@ int main()
              << "4. Update Contact\n"
              << "5. Delete Contact\n"
              << "6. Display All (A-Z)\n"
-             << "7. Exit\n"
-             // [Member 5 Bonus Hooks: Add menu options for Undo, Recently Viewed, Prefix Search]
+             << "7. Undo Last Action\n"
+             << "8. Recently Viewed\n"
+             << "9. Search by Name Prefix\n"
+             << "10. Exit\n"
              << "Choice: ";
 
         if (!(cin >> choice))
@@ -632,13 +892,38 @@ int main()
         }
         else if (choice == 7)
         {
+            if (manager.undo_GX())
+            {
+                manager.saveToFile_GX(FILENAME);
+            }
+        }
+        else if (choice == 8)
+        {
+            manager.showRecentlyViewed_GX();
+        }
+        else if (choice == 9)
+        {
+            string prefix;
+            cout << "Enter Name Prefix: ";
+            getline(cin, prefix);
+            if (prefix.empty())
+            {
+                cout << "[Error] Prefix cannot be empty.\n";
+            }
+            else
+            {
+                manager.searchByPrefix_GX(prefix);
+            }
+        }
+        else if (choice == 10)
+        {
             manager.saveToFile_GX(FILENAME);
             cout << "Exiting...\n";
             break;
         }
         else
         {
-            cout << "[Error] Invalid choice. Please select between 1 and 7.\n";
+            cout << "[Error] Invalid choice. Please select between 1 and 10.\n";
         }
     }
 
