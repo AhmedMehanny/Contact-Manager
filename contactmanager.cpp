@@ -10,7 +10,7 @@
 #include <cctype>
 using namespace std;
 
-static string lower_GX(const string &s)
+static string lower(const string &s)
 {
     string r = s;
     for (size_t i = 0; i < r.size(); i++)
@@ -18,39 +18,38 @@ static string lower_GX(const string &s)
     return r;
 }
 
-// ===================== Member 1: Contact + DoublyLinkedList =====================
-struct Contact_GX
+struct Contact
 {
     string name;
     string phone;
     string email;
-    Contact_GX *prev;
-    Contact_GX *next;
+    Contact *prev;
+    Contact *next;
 
-    Contact_GX(string n, string p, string e)
+    Contact(string n, string p, string e)
         : name(n), phone(p), email(e), prev(nullptr), next(nullptr) {}
 };
 
-class DoublyLinkedList_GX
+class DoublyLinkedList
 {
 private:
-    Contact_GX *head;
-    Contact_GX *tail;
+    Contact *head;
+    Contact *tail;
 
-    static bool before_GX(const Contact_GX *a, const Contact_GX *b)
+    static bool before(const Contact *a, const Contact *b)
     {
-        string x = lower_GX(a->name), y = lower_GX(b->name);
+        string x = lower(a->name), y = lower(b->name);
         if (x != y)
             return x < y;
         return a->phone < b->phone;
     }
 
 public:
-    DoublyLinkedList_GX() : head(nullptr), tail(nullptr) {}
+    DoublyLinkedList() : head(nullptr), tail(nullptr) {}
 
-    Contact_GX *getHead_GX() const { return head; }
+    Contact *getHead() const { return head; }
 
-    void insertSorted_GX(Contact_GX *newContact)
+    void insertSorted(Contact *newContact)
     {
         if (head == nullptr)
         {
@@ -59,7 +58,7 @@ public:
             newContact->next = nullptr;
             return;
         }
-        if (before_GX(newContact, head))
+        if (before(newContact, head))
         {
             newContact->next = head;
             newContact->prev = nullptr;
@@ -67,8 +66,8 @@ public:
             head = newContact;
             return;
         }
-        Contact_GX *current = head;
-        while (current->next != nullptr && !before_GX(newContact, current->next))
+        Contact *current = head;
+        while (current->next != nullptr && !before(newContact, current->next))
         {
             current = current->next;
         }
@@ -85,7 +84,7 @@ public:
         current->next = newContact;
     }
 
-    void unlink_GX(Contact_GX *contact)
+    void unlink(Contact *contact)
     {
         if (contact == nullptr)
             return;
@@ -109,14 +108,14 @@ public:
         contact->next = nullptr;
     }
 
-    void displayAll_GX() const
+    void displayAll() const
     {
         if (head == nullptr)
         {
             cout << "Contact list is empty.\n";
             return;
         }
-        Contact_GX *current = head;
+        Contact *current = head;
         cout << "\n=== All Contacts (A-Z) ===\n";
         while (current != nullptr)
         {
@@ -128,20 +127,20 @@ public:
         cout << "==========================\n";
     }
 
-    void reposition_GX(Contact_GX *contact)
+    void reposition(Contact *contact)
     {
         if (contact == nullptr)
             return;
-        unlink_GX(contact);
-        insertSorted_GX(contact);
+        unlink(contact);
+        insertSorted(contact);
     }
 
-    ~DoublyLinkedList_GX()
+    ~DoublyLinkedList()
     {
-        Contact_GX *current = head;
+        Contact *current = head;
         while (current != nullptr)
         {
-            Contact_GX *temp = current;
+            Contact *temp = current;
             current = current->next;
             delete temp;
         }
@@ -150,27 +149,26 @@ public:
     }
 };
 
-// ===================== Member 3: BST =====================
-struct NodeBST_GX
+struct NodeBST
 {
     string key;
-    vector<Contact_GX *> items;
-    NodeBST_GX *left = nullptr;
-    NodeBST_GX *right = nullptr;
+    vector<Contact *> items;
+    NodeBST *left = nullptr;
+    NodeBST *right = nullptr;
 
-    explicit NodeBST_GX(string key, Contact_GX *c) : key(key)
+    explicit NodeBST(string key, Contact *c) : key(key)
     {
         items.push_back(c);
     }
 };
 
-class BST_GX
+class BST
 {
 private:
-    NodeBST_GX *root = nullptr;
+    NodeBST *root = nullptr;
     int length = 0;
 
-    void destroy(NodeBST_GX *node)
+    void destroy(NodeBST *node)
     {
         if (node == nullptr)
             return;
@@ -180,23 +178,23 @@ private:
     }
 
 public:
-    ~BST_GX() { destroy(root); }
+    ~BST() { destroy(root); }
 
     bool isEmpty() const { return length == 0; }
     int size() const { return length; }
 
-    void insert(Contact_GX *c)
+    void insert(Contact *c)
     {
         if (c == nullptr)
             return;
-        string key = lower_GX(c->name);
+        string key = lower(c->name);
         if (root == nullptr)
         {
-            root = new NodeBST_GX(key, c);
+            root = new NodeBST(key, c);
             length++;
             return;
         }
-        NodeBST_GX *current = root;
+        NodeBST *current = root;
         while (true)
         {
             if (key == current->key)
@@ -209,7 +207,7 @@ public:
             {
                 if (current->right == nullptr)
                 {
-                    current->right = new NodeBST_GX(key, c);
+                    current->right = new NodeBST(key, c);
                     length++;
                     return;
                 }
@@ -219,7 +217,7 @@ public:
             {
                 if (current->left == nullptr)
                 {
-                    current->left = new NodeBST_GX(key, c);
+                    current->left = new NodeBST(key, c);
                     length++;
                     return;
                 }
@@ -228,26 +226,26 @@ public:
         }
     }
 
-    vector<Contact_GX *> search(string name) const
+    vector<Contact *> search(string name) const
     {
-        string key = lower_GX(name);
-        NodeBST_GX *current = root;
+        string key = lower(name);
+        NodeBST *current = root;
         while (current != nullptr)
         {
             if (key == current->key)
                 return current->items;
             current = (key > current->key) ? current->right : current->left;
         }
-        return vector<Contact_GX *>();
+        return vector<Contact *>();
     }
 
-    void erase(Contact_GX *c)
+    void erase(Contact *c)
     {
         if (c == nullptr)
             return;
-        string key = lower_GX(c->name);
-        NodeBST_GX *current = root;
-        NodeBST_GX *parent = nullptr;
+        string key = lower(c->name);
+        NodeBST *current = root;
+        NodeBST *parent = nullptr;
 
         while (current != nullptr && current->key != key)
         {
@@ -257,7 +255,7 @@ public:
         if (current == nullptr)
             return;
 
-        vector<Contact_GX *>::iterator it = find(current->items.begin(), current->items.end(), c);
+        vector<Contact *>::iterator it = find(current->items.begin(), current->items.end(), c);
         if (it == current->items.end())
             return;
         current->items.erase(it);
@@ -267,8 +265,8 @@ public:
 
         if (current->left != nullptr && current->right != nullptr)
         {
-            NodeBST_GX *succParent = current;
-            NodeBST_GX *succ = current->right;
+            NodeBST *succParent = current;
+            NodeBST *succ = current->right;
             while (succ->left != nullptr)
             {
                 succParent = succ;
@@ -280,7 +278,7 @@ public:
             parent = succParent;
         }
 
-        NodeBST_GX *child = (current->left != nullptr) ? current->left : current->right;
+        NodeBST *child = (current->left != nullptr) ? current->left : current->right;
         if (parent == nullptr)
         {
             root = child;
@@ -297,49 +295,48 @@ public:
     }
 };
 
-// ===================== Member 2: HashTable_GX (phone lookup) =====================
-class HashTable_GX
+class HashTable
 {
 private:
-    unordered_map<string, Contact_GX *> table; 
+    unordered_map<string, Contact *> table; 
 
 public:
-    HashTable_GX() = default;
+    HashTable() = default;
 
-    HashTable_GX(const HashTable_GX &) = delete;
-    HashTable_GX &operator=(const HashTable_GX &) = delete;
+    HashTable(const HashTable &) = delete;
+    HashTable &operator=(const HashTable &) = delete;
 
-    ~HashTable_GX() = default;
+    ~HashTable() = default;
 
-    bool insert_GX(Contact_GX *c)
+    bool insert(Contact *c)
     {
         if (c == nullptr || c->phone.empty())
             return false;
         return table.emplace(c->phone, c).second; 
     }
 
-    Contact_GX *search_GX(const string &phone) const
+    Contact *search(const string &phone) const
     {
-        unordered_map<string, Contact_GX *>::const_iterator it = table.find(phone);
+        unordered_map<string, Contact *>::const_iterator it = table.find(phone);
         return (it != table.end()) ? it->second : nullptr;
     }
 
-    bool contains_GX(const string &phone) const
+    bool contains(const string &phone) const
     {
         return table.find(phone) != table.end();
     }
 
-    bool remove_GX(const string &phone)
+    bool remove(const string &phone)
     {
         return table.erase(phone) > 0;
     }
 
-    bool updatePhone_GX(const string &oldPhone, const string &newPhone, Contact_GX *c)
+    bool updatePhone(const string &oldPhone, const string &newPhone, Contact *c)
     {
         if (c == nullptr || newPhone.empty())
             return false;
 
-        unordered_map<string, Contact_GX *>::iterator oldIt = table.find(oldPhone);
+        unordered_map<string, Contact *>::iterator oldIt = table.find(oldPhone);
         if (oldIt == table.end() || oldIt->second != c)
             return false;
 
@@ -354,45 +351,44 @@ public:
         return true;
     }
 
-    size_t size_GX() const { return table.size(); }
-    bool isEmpty_GX() const { return table.empty(); }
+    size_t size() const { return table.size(); }
+    bool isEmpty() const { return table.empty(); }
 };
 
-// ===================== Trie (prefix search) =====================
-struct NodeTrie_GX
+struct NodeTrie
 {
-    map<char, NodeTrie_GX *> children;
-    vector<Contact_GX *> items;
+    map<char, NodeTrie *> children;
+    vector<Contact *> items;
 };
 
-class Trie_GX
+class Trie
 {
 private:
-    NodeTrie_GX *root;
+    NodeTrie *root;
 
-    void destroy(NodeTrie_GX *node)
+    void destroy(NodeTrie *node)
     {
         if (node == nullptr)
             return;
-        for (map<char, NodeTrie_GX *>::iterator it = node->children.begin(); it != node->children.end(); ++it)
+        for (map<char, NodeTrie *>::iterator it = node->children.begin(); it != node->children.end(); ++it)
             destroy(it->second);
         delete node;
     }
 
-    void collect(NodeTrie_GX *node, vector<Contact_GX *> &result) const
+    void collect(NodeTrie *node, vector<Contact *> &result) const
     {
         for (size_t i = 0; i < node->items.size(); i++)
             result.push_back(node->items[i]);
-        for (map<char, NodeTrie_GX *>::const_iterator it = node->children.begin(); it != node->children.end(); ++it)
+        for (map<char, NodeTrie *>::const_iterator it = node->children.begin(); it != node->children.end(); ++it)
             collect(it->second, result);
     }
 
-    NodeTrie_GX *walk(const string &key) const
+    NodeTrie *walk(const string &key) const
     {
-        NodeTrie_GX *current = root;
+        NodeTrie *current = root;
         for (size_t i = 0; i < key.size(); i++)
         {
-            map<char, NodeTrie_GX *>::const_iterator it = current->children.find(key[i]);
+            map<char, NodeTrie *>::const_iterator it = current->children.find(key[i]);
             if (it == current->children.end())
                 return nullptr;
             current = it->second;
@@ -401,67 +397,66 @@ private:
     }
 
 public:
-    Trie_GX() : root(new NodeTrie_GX()) {}
-    Trie_GX(const Trie_GX &) = delete;
-    Trie_GX &operator=(const Trie_GX &) = delete;
-    ~Trie_GX() { destroy(root); }
+    Trie() : root(new NodeTrie()) {}
+    Trie(const Trie &) = delete;
+    Trie &operator=(const Trie &) = delete;
+    ~Trie() { destroy(root); }
 
-    void insert(Contact_GX *c)
+    void insert(Contact *c)
     {
         if (c == nullptr)
             return;
-        string key = lower_GX(c->name);
-        NodeTrie_GX *current = root;
+        string key = lower(c->name);
+        NodeTrie *current = root;
         for (size_t i = 0; i < key.size(); i++)
         {
             if (current->children.find(key[i]) == current->children.end())
-                current->children[key[i]] = new NodeTrie_GX();
+                current->children[key[i]] = new NodeTrie();
             current = current->children[key[i]];
         }
         current->items.push_back(c);
     }
 
-    void erase(Contact_GX *c)
+    void erase(Contact *c)
     {
         if (c == nullptr)
             return;
-        NodeTrie_GX *node = walk(lower_GX(c->name));
+        NodeTrie *node = walk(lower(c->name));
         if (node == nullptr)
             return;
-        vector<Contact_GX *>::iterator it = find(node->items.begin(), node->items.end(), c);
+        vector<Contact *>::iterator it = find(node->items.begin(), node->items.end(), c);
         if (it != node->items.end())
             node->items.erase(it);
     }
 
-    vector<Contact_GX *> searchPrefix(const string &prefix) const
+    vector<Contact *> searchPrefix(const string &prefix) const
     {
-        vector<Contact_GX *> result;
-        NodeTrie_GX *node = walk(lower_GX(prefix));
+        vector<Contact *> result;
+        NodeTrie *node = walk(lower(prefix));
         if (node != nullptr)
             collect(node, result);
         return result;
     }
 };
 
-// ===================== Recently Viewed (last 5, doubly linked list) =====================
-struct NodeRecent_GX
+struct NodeRecent
 {
-    Contact_GX *contact;
-    NodeRecent_GX *prev;
-    NodeRecent_GX *next;
+    Contact *contact;
+    NodeRecent *prev;
+    NodeRecent *next;
 
-    explicit NodeRecent_GX(Contact_GX *c) : contact(c), prev(nullptr), next(nullptr) {}
+    explicit NodeRecent(Contact *c) : contact(c), prev(nullptr), next(nullptr) {}
 };
 
-class RecentlyViewed_GX
+class RecentlyViewed
 {
 private:
-    NodeRecent_GX *head = nullptr;
-    NodeRecent_GX *tail = nullptr;
+    NodeRecent *head = nullptr;
+    NodeRecent *tail = nullptr;
     int count = 0;
     static const int MAX_SIZE = 5;
 
-    void removeNode(NodeRecent_GX *node)
+    void removeNode(NodeRecent *node)
     {
         if (node->prev != nullptr)
             node->prev->next = node->next;
@@ -476,19 +471,19 @@ private:
     }
 
 public:
-    RecentlyViewed_GX() = default;
-    RecentlyViewed_GX(const RecentlyViewed_GX &) = delete;
-    RecentlyViewed_GX &operator=(const RecentlyViewed_GX &) = delete;
+    RecentlyViewed() = default;
+    RecentlyViewed(const RecentlyViewed &) = delete;
+    RecentlyViewed &operator=(const RecentlyViewed &) = delete;
 
-    ~RecentlyViewed_GX()
+    ~RecentlyViewed()
     {
         while (head != nullptr)
             removeNode(head);
     }
 
-    void remove(Contact_GX *c)
+    void remove(Contact *c)
     {
-        for (NodeRecent_GX *cur = head; cur != nullptr; cur = cur->next)
+        for (NodeRecent *cur = head; cur != nullptr; cur = cur->next)
         {
             if (cur->contact == c)
             {
@@ -498,12 +493,12 @@ public:
         }
     }
 
-    void add(Contact_GX *c)
+    void add(Contact *c)
     {
         if (c == nullptr)
             return;
         remove(c);
-        NodeRecent_GX *node = new NodeRecent_GX(c);
+        NodeRecent *node = new NodeRecent(c);
         node->next = head;
         if (head != nullptr)
             head->prev = node;
@@ -523,7 +518,7 @@ public:
             return;
         }
         cout << "\n=== Recently Viewed ===\n";
-        for (NodeRecent_GX *cur = head; cur != nullptr; cur = cur->next)
+        for (NodeRecent *cur = head; cur != nullptr; cur = cur->next)
         {
             cout << cur->contact->name << " | "
                  << cur->contact->phone << " | "
@@ -533,8 +528,7 @@ public:
     }
 };
 
-// ===================== Undo action =====================
-struct Action_GX
+struct Action
 {
     bool isAdd;
     string name;
@@ -542,31 +536,30 @@ struct Action_GX
     string email;
 };
 
-// ===================== Member 4: ContactManager_GX =====================
-class ContactManager_GX
+class ContactManager
 {
 private:
-    DoublyLinkedList_GX list;
-    HashTable_GX phoneTable;
-    BST_GX nameTree;
-    Trie_GX nameTrie;
-    RecentlyViewed_GX recent;
-    stack<Action_GX> undoStack;
+    DoublyLinkedList list;
+    HashTable phoneTable;
+    BST nameTree;
+    Trie nameTrie;
+    RecentlyViewed recent;
+    stack<Action> undoStack;
 
-    void removeContact_GX(Contact_GX *target)
+    void removeContact(Contact *target)
     {
-        phoneTable.remove_GX(target->phone);
+        phoneTable.remove(target->phone);
         nameTree.erase(target);
         nameTrie.erase(target);
         recent.remove(target);
-        list.unlink_GX(target);
+        list.unlink(target);
         delete target;
     }
 
 public:
-    bool addContact_GX(const string &name, const string &phone, const string &email, bool silent = false)
+    bool addContact(const string &name, const string &phone, const string &email, bool silent = false)
     {
-        if (phoneTable.search_GX(phone) != nullptr)
+        if (phoneTable.search(phone) != nullptr)
         {
             if (!silent)
             {
@@ -575,10 +568,8 @@ public:
             return false;
         }
 
-        Contact_GX *newContact = new Contact_GX(name, phone, email);
-        // Register in the hash table first: if it refuses (e.g. empty phone),
-        // free the new contact now so it never becomes an orphan in the list/BST.
-        if (!phoneTable.insert_GX(newContact))
+        Contact *newContact = new Contact(name, phone, email);
+        if (!phoneTable.insert(newContact))
         {
             delete newContact;
             if (!silent)
@@ -587,22 +578,22 @@ public:
             }
             return false;
         }
-        list.insertSorted_GX(newContact);
+        list.insertSorted(newContact);
         nameTree.insert(newContact);
         nameTrie.insert(newContact);
 
         if (!silent)
         {
-            Action_GX action = {true, name, phone, email};
+            Action action = {true, name, phone, email};
             undoStack.push(action);
             cout << "[Success] Contact '" << name << "' added.\n";
         }
         return true;
     }
 
-    void searchByPhone_GX(const string &phone)
+    void searchByPhone(const string &phone)
     {
-        Contact_GX *found = phoneTable.search_GX(phone);
+        Contact *found = phoneTable.search(phone);
         if (found != nullptr)
         {
             recent.add(found);
@@ -616,16 +607,16 @@ public:
         }
     }
 
-    void searchByName_GX(const string &name)
+    void searchByName(const string &name)
     {
-        vector<Contact_GX *> matches = nameTree.search(name);
+        vector<Contact *> matches = nameTree.search(name);
         if (matches.empty())
         {
             cout << "[Not Found] No contact with name: " << name << "\n";
             return;
         }
         cout << "Match for '" << name << "'\n";
-        for (Contact_GX *c : matches)
+        for (Contact *c : matches)
         {
             recent.add(c);
             cout << "Name: " << c->name
@@ -634,14 +625,14 @@ public:
         }
     }
 
-    void displayAll_GX() const
+    void displayAll() const
     {
-        list.displayAll_GX();
+        list.displayAll();
     }
 
-    bool updateContact_GX(const string &currentPhone, const string &newName, const string &newPhone, const string &newEmail)
+    bool updateContact(const string &currentPhone, const string &newName, const string &newPhone, const string &newEmail)
     {
-        Contact_GX *target = phoneTable.search_GX(currentPhone);
+        Contact *target = phoneTable.search(currentPhone);
         if (target == nullptr)
         {
             cout << "[Error] Contact with phone '" << currentPhone << "' not found.\n";
@@ -650,7 +641,7 @@ public:
 
         if (!newPhone.empty() && newPhone != target->phone)
         {
-            if (!phoneTable.updatePhone_GX(target->phone, newPhone, target))
+            if (!phoneTable.updatePhone(target->phone, newPhone, target))
             {
                 cout << "[Error] New phone number '" << newPhone << "' already exists.\n";
                 return false;
@@ -665,7 +656,7 @@ public:
             target->name = newName;
             nameTree.insert(target);
             nameTrie.insert(target);
-            list.reposition_GX(target);
+            list.reposition(target);
         }
 
         if (!newEmail.empty())
@@ -677,9 +668,9 @@ public:
         return true;
     }
 
-    bool deleteContact_GX(const string &phone)
+    bool deleteContact(const string &phone)
     {
-        Contact_GX *target = phoneTable.search_GX(phone);
+        Contact *target = phoneTable.search(phone);
         if (target == nullptr)
         {
             cout << "[Error] Contact not found.\n";
@@ -687,17 +678,17 @@ public:
         }
 
         string deletedName = target->name;
-        Action_GX action = {false, target->name, target->phone, target->email};
+        Action action = {false, target->name, target->phone, target->email};
         undoStack.push(action);
-        removeContact_GX(target);
+        removeContact(target);
 
         cout << "[Deleted] Removed contact '" << deletedName << "'.\n";
         return true;
     }
 
-    ~ContactManager_GX() {}
+    ~ContactManager() {}
 
-    void saveToFile_GX(const string &filename = "contacts.txt") const
+    void saveToFile(const string &filename = "contacts.txt") const
     {
         ofstream outFile(filename);
         if (!outFile.is_open())
@@ -705,7 +696,7 @@ public:
             cout << "[Error] Could not open file for saving.\n";
             return;
         }
-        Contact_GX *current = list.getHead_GX();
+        Contact *current = list.getHead();
         while (current != nullptr)
         {
             outFile << current->name << "|"
@@ -716,7 +707,7 @@ public:
         outFile.close();
     }
 
-    void loadFromFile_GX(const string &filename = "contacts.txt")
+    void loadFromFile(const string &filename = "contacts.txt")
     {
         ifstream inFile(filename);
         if (!inFile.is_open())
@@ -732,15 +723,15 @@ public:
             string name, phone, email;
             if (getline(ss, name, '|') && getline(ss, phone, '|') && getline(ss, email))
             {
-                addContact_GX(name, phone, email, true);
+                addContact(name, phone, email, true);
             }
         }
         inFile.close();
     }
 
-    void searchByPrefix_GX(const string &prefix) const
+    void searchByPrefix(const string &prefix) const
     {
-        vector<Contact_GX *> matches = nameTrie.searchPrefix(prefix);
+        vector<Contact *> matches = nameTrie.searchPrefix(prefix);
         if (matches.empty())
         {
             cout << "[Not Found] No contact with name prefix: " << prefix << "\n";
@@ -755,36 +746,36 @@ public:
         }
     }
 
-    void showRecentlyViewed_GX() const
+    void showRecentlyViewed() const
     {
         recent.display();
     }
 
-    bool undo_GX()
+    bool undo()
     {
         if (undoStack.empty())
         {
             cout << "[Info] Nothing to undo.\n";
             return false;
         }
-        Action_GX action = undoStack.top();
+        Action action = undoStack.top();
         undoStack.pop();
 
         if (action.isAdd)
         {
-            Contact_GX *target = phoneTable.search_GX(action.phone);
+            Contact *target = phoneTable.search(action.phone);
             if (target == nullptr)
             {
                 cout << "[Error] Cannot undo: contact with phone '" << action.phone << "' no longer exists.\n";
                 return false;
             }
             string removedName = target->name;
-            removeContact_GX(target);
+            removeContact(target);
             cout << "[Undo] Removed contact '" << removedName << "'.\n";
             return true;
         }
 
-        if (!addContact_GX(action.name, action.phone, action.email, true))
+        if (!addContact(action.name, action.phone, action.email, true))
         {
             cout << "[Error] Cannot undo: phone '" << action.phone << "' is already in use.\n";
             return false;
@@ -794,13 +785,12 @@ public:
     }
 };
 
-// ===================== Member 4: Main Menu =====================
 int main()
 {
-    ContactManager_GX manager;
+    ContactManager manager;
     const string FILENAME = "contacts.txt";
 
-    manager.loadFromFile_GX(FILENAME);
+    manager.loadFromFile(FILENAME);
 
     int choice = 0;
     while (true)
@@ -840,9 +830,9 @@ int main()
             {
                 cout << "[Error] Name and phone cannot be empty.\n";
             }
-            else if (manager.addContact_GX(name, phone, email))
+            else if (manager.addContact(name, phone, email))
             {
-                manager.saveToFile_GX(FILENAME);
+                manager.saveToFile(FILENAME);
             }
         }
         else if (choice == 2)
@@ -850,14 +840,14 @@ int main()
             string phone;
             cout << "Enter Phone: ";
             getline(cin, phone);
-            manager.searchByPhone_GX(phone);
+            manager.searchByPhone(phone);
         }
         else if (choice == 3)
         {
             string name;
             cout << "Enter Name: ";
             getline(cin, name);
-            manager.searchByName_GX(name);
+            manager.searchByName(name);
         }
         else if (choice == 4)
         {
@@ -871,9 +861,9 @@ int main()
             cout << "Enter New Email (press Enter to keep current): ";
             getline(cin, newEmail);
 
-            if (manager.updateContact_GX(currentPhone, newName, newPhone, newEmail))
+            if (manager.updateContact(currentPhone, newName, newPhone, newEmail))
             {
-                manager.saveToFile_GX(FILENAME);
+                manager.saveToFile(FILENAME);
             }
         }
         else if (choice == 5)
@@ -881,25 +871,25 @@ int main()
             string phone;
             cout << "Enter Phone to Delete: ";
             getline(cin, phone);
-            if (manager.deleteContact_GX(phone))
+            if (manager.deleteContact(phone))
             {
-                manager.saveToFile_GX(FILENAME);
+                manager.saveToFile(FILENAME);
             }
         }
         else if (choice == 6)
         {
-            manager.displayAll_GX();
+            manager.displayAll();
         }
         else if (choice == 7)
         {
-            if (manager.undo_GX())
+            if (manager.undo())
             {
-                manager.saveToFile_GX(FILENAME);
+                manager.saveToFile(FILENAME);
             }
         }
         else if (choice == 8)
         {
-            manager.showRecentlyViewed_GX();
+            manager.showRecentlyViewed();
         }
         else if (choice == 9)
         {
@@ -912,12 +902,12 @@ int main()
             }
             else
             {
-                manager.searchByPrefix_GX(prefix);
+                manager.searchByPrefix(prefix);
             }
         }
         else if (choice == 10)
         {
-            manager.saveToFile_GX(FILENAME);
+            manager.saveToFile(FILENAME);
             cout << "Exiting...\n";
             break;
         }
