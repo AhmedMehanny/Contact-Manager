@@ -18,6 +18,11 @@ static string lower(const string &s)
     return r;
 }
 
+static bool hasPipe(const string &s)
+{
+    return s.find('|') != string::npos;
+}
+
 struct Contact
 {
     string name;
@@ -46,6 +51,8 @@ private:
 
 public:
     DoublyLinkedList() : head(nullptr), tail(nullptr) {}
+    DoublyLinkedList(const DoublyLinkedList &) = delete;
+    DoublyLinkedList &operator=(const DoublyLinkedList &) = delete;
 
     Contact *getHead() const { return head; }
 
@@ -156,7 +163,7 @@ struct NodeBST
     NodeBST *left = nullptr;
     NodeBST *right = nullptr;
 
-    explicit NodeBST(string key, Contact *c) : key(key)
+    explicit NodeBST(string k, Contact *c) : key(k)
     {
         items.push_back(c);
     }
@@ -298,7 +305,7 @@ public:
 class HashTable
 {
 private:
-    unordered_map<string, Contact *> table; 
+    unordered_map<string, Contact *> table;
 
 public:
     HashTable() = default;
@@ -312,7 +319,7 @@ public:
     {
         if (c == nullptr || c->phone.empty())
             return false;
-        return table.emplace(c->phone, c).second; 
+        return table.emplace(c->phone, c).second;
     }
 
     Contact *search(const string &phone) const
@@ -647,6 +654,7 @@ public:
                 return false;
             }
             target->phone = newPhone;
+            list.reposition(target);
         }
 
         if (!newName.empty() && newName != target->name)
@@ -721,8 +729,9 @@ public:
                 continue;
             stringstream ss(line);
             string name, phone, email;
-            if (getline(ss, name, '|') && getline(ss, phone, '|') && getline(ss, email))
+            if (getline(ss, name, '|') && getline(ss, phone, '|'))
             {
+                getline(ss, email);
                 addContact(name, phone, email, true);
             }
         }
@@ -809,6 +818,9 @@ int main()
 
         if (!(cin >> choice))
         {
+            if (cin.eof())
+                break;
+
             cin.clear();
             cin.ignore(10000, '\n');
             cout << "[Error] Invalid choice. Please enter a number.\n";
@@ -829,6 +841,10 @@ int main()
             if (name.empty() || phone.empty())
             {
                 cout << "[Error] Name and phone cannot be empty.\n";
+            }
+            else if (hasPipe(name) || hasPipe(phone) || hasPipe(email))
+            {
+                cout << "[Error] The '|' character is not allowed.\n";
             }
             else if (manager.addContact(name, phone, email))
             {
@@ -861,7 +877,11 @@ int main()
             cout << "Enter New Email (press Enter to keep current): ";
             getline(cin, newEmail);
 
-            if (manager.updateContact(currentPhone, newName, newPhone, newEmail))
+            if (hasPipe(newName) || hasPipe(newPhone) || hasPipe(newEmail))   
+            {
+                cout << "[Error] The '|' character is not allowed.\n";
+            }
+            else if (manager.updateContact(currentPhone, newName, newPhone, newEmail))   
             {
                 manager.saveToFile(FILENAME);
             }
