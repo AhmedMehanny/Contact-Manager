@@ -39,6 +39,11 @@ This design demonstrates the practical application of data structures, dynamic m
 - **Load Contacts:** Automatically restore saved contacts when the application starts.
 - **Automatic Synchronization:** Keep all data structures synchronized whenever contacts are added, updated, or deleted.
 
+### Bonus Features
+- **Undo Stack:** Reverse the last ADD or DELETE using a `std::stack` (O(1) push/pop).
+- **Recently Viewed:** Doubly linked list tracking the last 5 contacts found by search.
+- **Trie Prefix Search:** Real-time name autocomplete (e.g. "Al" returns "Ali Ibrahim", "Aliaa", "Aly Ahmed").
+
 ---
 
 ## 🏗️ System Architecture
@@ -47,7 +52,7 @@ The application follows a hybrid data structure design consisting of three main 
 
 ### 1. Hash Table — Phone Number Lookup
 
-**Implementation:** `unordered_map<string, Contact_GX*>`
+**Implementation:** `unordered_map<string, Contact*>`
 
 The Hash Table provides fast access to contacts using their phone numbers.
 
@@ -60,7 +65,7 @@ The Hash Table provides fast access to contacts using their phone numbers.
 
 ### 2. Binary Search Tree (BST) — Name Search
 
-**Implementation:** `BST_GX`
+**Implementation:** `BST`
 
 The Binary Search Tree organizes contacts based on their names.
 
@@ -75,7 +80,7 @@ The Binary Search Tree organizes contacts based on their names.
 
 ### 3. Doubly Linked List — Alphabetical Display
 
-**Implementation:** `DoublyLinkedList_GX`
+**Implementation:** `DoublyLinkedList`
 
 The Doubly Linked List maintains contacts in alphabetical order.
 
@@ -91,7 +96,7 @@ The Doubly Linked List maintains contacts in alphabetical order.
 
 ## 🔗 Hybrid Architecture Design
 
-Each `Contact_GX` object is dynamically allocated only once.
+Each `Contact` object is dynamically allocated only once.
 
 The three data structures store pointers to the same contact object rather than creating duplicate contact records.
 
@@ -118,9 +123,13 @@ Let N represent the total number of contacts.
 | Update Contact | Combined Structures | O(N) |
 | Save to File | Doubly Linked List | O(N) |
 | Load from File | Combined Structures | O(N²) |
+| Search by Name Prefix | Trie | O(L + S) |
+| Undo (ADD / DELETE) | Stack + all structures | O(log N) / O(N) |
 
 **Notes:**
 - K represents the number of contacts sharing the same name.
+- S represents the number of trie nodes below a given prefix.
+- L represents the length of a name or prefix.
 - The BST is an ordinary, non-self-balancing Binary Search Tree.
 - Hash Table operations have O(N) worst-case complexity.
 - The alphabetical insertion operation in the Doubly Linked List takes O(N).
@@ -137,6 +146,8 @@ Let N represent the total number of contacts.
   - Hash Table (`unordered_map`)
   - Binary Search Tree (BST)
   - Doubly Linked List
+  - Trie (Prefix Tree)
+  - Stack (`std::stack`) for Undo
 - **Standard Libraries:**
   - `<iostream>`
   - `<fstream>`
@@ -146,6 +157,8 @@ Let N represent the total number of contacts.
   - `<unordered_map>`
   - `<algorithm>`
   - `<cctype>`
+  - `<stack>`
+  - `<map>`
 
 ---
 
@@ -171,10 +184,10 @@ cd Contact-Manager
 
 ### 3. Compile the Application
 
-If your source file is named `main.cpp`:
+Compile the source file:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -pedantic main.cpp -o contact_manager
+g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow contactmanager.cpp -o contact_manager
 ```
 
 ### 4. Run the Application
@@ -198,9 +211,6 @@ contact_manager.exe
 The application provides the following interactive menu:
 
 ```text
-=================================
-       CONTACT MANAGER
-=================================
 
 1. Add Contact
 2. Search by Phone
@@ -208,8 +218,10 @@ The application provides the following interactive menu:
 4. Update Contact
 5. Delete Contact
 6. Display All (A-Z)
-7. Exit
-
+7. Undo Last Action
+8. Recently Viewed
+9. Search by Name Prefix
+10. Exit
 Choice:
 ```
 
@@ -221,10 +233,8 @@ Choice:
 [Success] Contact 'Omar Ali' added.
 
 === All Contacts (A-Z) ===
-
 Ahmed Mohamed | 01012345678 | ahmed@example.com
-Omar Ali      | 01112345678 | omar@example.com
-
+Omar Ali | 01112345678 | omar@example.com
 ==========================
 ```
 
@@ -238,6 +248,8 @@ The application uses C++ file streams (`fstream`) to maintain contact informatio
 - Existing contacts are loaded automatically when the program starts.
 - Changes are saved after successful add, update, and delete operations.
 - The application also saves the data when exiting.
+- File format: one contact per line as `name|phone|email`.
+- The `|` character is not allowed in any field.
 
 ---
 
@@ -249,8 +261,8 @@ The application uses dynamic memory allocation and pointers to avoid storing dup
 
 - Contacts are dynamically allocated using `new`.
 - The Doubly Linked List owns the Contact objects.
-- The Hash Table and BST maintain non-owning pointers.
-- Deleted contacts are removed from all three data structures before their memory is released.
+- The Hash Table, BST, Trie, and Recently Viewed list maintain non-owning pointers.
+- Deleted contacts are removed from all indexes (hash, BST, trie, recent list) before their memory is released.
 - Destructors clean up dynamically allocated memory when the application terminates.
 
 ---
@@ -259,9 +271,6 @@ The application uses dynamic memory allocation and pointers to avoid storing dup
 
 Potential extensions to enhance the application include:
 
-- **Trie (Prefix Tree):** Implement prefix-based searching and real-time name autocomplete.
-- **Undo Stack:** Allow users to reverse recent ADD and DELETE operations.
-- **Recently Viewed Contacts:** Maintain a history of the last five accessed contacts.
 - **Balanced BST:** Replace the ordinary BST with an AVL Tree or Red-Black Tree to guarantee O(log N) search complexity.
 - **Improved Input Validation:** Add stronger validation for phone numbers and email addresses.
 - **Enhanced User Interface:** Develop a graphical interface for a more user-friendly experience.
