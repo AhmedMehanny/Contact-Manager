@@ -1,7 +1,0 @@
-ahmed|0125|ahmed@mail.com
-ali|0121|ali@mail.com
-asem|200|asem@mail.com
-asem|201|asem@mail.com
-kamel|0124|
-khaled|0123|k@mail.com
-zain|0122|zain@mail.com
